@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Scoreboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --font-sans: 'DM Sans', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+      --bg-page:    #f0ede6;
+      --bg-card:    #ffffff;
+      --bg-surface: #f7f5f0;
+      --bg-header:  #1a1a18;
+      --text-primary:   #1a1a18;
+      --text-secondary: #6b6a65;
+      --text-on-dark:   #f0ede6;
+      --border:        rgba(0,0,0,0.10);
+      --border-strong: rgba(0,0,0,0.20);
+      --pass-bg:     #eaf3de;
+      --pass-text:   #3b6d11;
+      --pass-border: #c0dd97;
+      --fail-bg:     #fcebeb;
+      --fail-text:   #a32d2d;
+      --fail-border: #f7c1c1;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .app-wrapper { max-width: 860px; margin: 0 auto; padding: 0 1.5rem 3rem; }
+
+    /* Header */
+    .header { background: var(--bg-header); padding: 1.75rem 2rem; margin-bottom: 2rem; border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
+    .header-inner { max-width: 860px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+    .header-title { font-size: 22px; font-weight: 700; color: var(--text-on-dark); letter-spacing: -0.02em; }
+    .header-subtitle { font-size: 13px; color: rgba(240,237,230,0.55); font-family: var(--font-mono); }
+    .header-badge { background: rgba(255,255,255,0.1); color: var(--text-on-dark); font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 20px; font-family: var(--font-mono); }
+
+    /* Stats */
+    .stats-bar { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 1.75rem; }
+    .stat-card { background: var(--bg-card); border: 0.5px solid var(--border); border-radius: var(--radius-md); padding: 0.85rem 1rem; text-align: center; }
+    .stat-num { font-size: 26px; font-weight: 700; font-family: var(--font-mono); color: var(--text-primary); }
+    .stat-lbl { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.07em; margin-top: 2px; }
+
+    /* Section title */
+    .section-title { font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.09em; margin-bottom: 10px; }
+
+    /* Table */
+    .table-card { background: var(--bg-card); border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 1.75rem; }
+    .student-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .student-table thead { background: var(--bg-surface); border-bottom: 0.5px solid var(--border-strong); }
+    .student-table th { padding: 10px 16px; text-align: left; font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.07em; }
+    .student-table td { padding: 11px 16px; border-bottom: 0.5px solid var(--border); vertical-align: middle; }
+    .student-table tbody tr:last-child td { border-bottom: none; }
+    .student-table tbody tr:hover { background: var(--bg-surface); }
+
+    .student-name-cell { display: flex; align-items: center; gap: 10px; }
+    .rank-badge { width: 26px; height: 26px; border-radius: 50%; background: var(--bg-surface); border: 0.5px solid var(--border-strong); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; font-family: var(--font-mono); color: var(--text-secondary); flex-shrink: 0; }
+    .student-name { font-weight: 600; font-size: 14px; color: var(--text-primary); }
+
+    /* Score input */
+    .score-input-wrap { display: flex; align-items: center; gap: 6px; }
+    .score-input { width: 72px; padding: 5px 8px; font-size: 14px; font-family: var(--font-mono); font-weight: 500; border: 0.5px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); outline: none; }
+    .score-input:focus { border-color: #1a1a18; background: #fff; }
+    .btn-update { padding: 5px 12px; font-size: 12px; font-weight: 600; font-family: var(--font-sans); background: #1a1a18; color: #fff; border: none; border-radius: var(--radius-sm); cursor: pointer; transition: background 0.15s; }
+    .btn-update:hover { background: #333330; }
+
+    /* Pass/Fail */
+    .status-badge { display: inline-flex; align-items: center; justify-content: center; padding: 3px 12px; border-radius: 20px; font-size: 12px; font-weight: 700; font-family: var(--font-mono); }
+    .status-pass { background: var(--pass-bg); color: var(--pass-text); border: 0.5px solid var(--pass-border); }
+    .status-fail { background: var(--fail-bg); color: var(--fail-text); border: 0.5px solid var(--fail-border); }
+
+    /* Delete */
+    .btn-delete { background: none; border: none; cursor: pointer; font-size: 16px; color: var(--text-secondary); opacity: 0.4; transition: opacity 0.15s, color 0.15s; line-height: 1; padding: 2px; }
+    .btn-delete:hover { opacity: 1; color: var(--fail-text); }
+
+    /* Form */
+    .form-card { background: var(--bg-card); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem 1.5rem; }
+    .form-grid { display: grid; grid-template-columns: 1fr 140px auto; gap: 10px; align-items: end; }
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-label { font-size: 11px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.07em; }
+    .form-input { padding: 9px 12px; font-size: 14px; font-family: var(--font-sans); border: 0.5px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-surface); color: var(--text-primary); outline: none; }
+    .form-input:focus { border-color: #1a1a18; background: #fff; }
+    .btn-add { padding: 9px 20px; font-size: 14px; font-weight: 700; font-family: var(--font-sans); background: #1a1a18; color: #fff; border: none; border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; transition: background 0.15s; }
+    .btn-add:hover { background: #333330; }
+
+    .empty-state { text-align: center; padding: 2rem; color: var(--text-secondary); font-size: 14px; }
+
+    @media (max-width: 600px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.development.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    const initialStudents = [
+      { id: 1, name: 'Aarav Mehta',  score: 82 },
+      { id: 2, name: 'Priya Nair',   score: 35 },
+      { id: 3, name: 'Rohan Sharma', score: 67 },
+      { id: 4, name: 'Sneha Kapoor', score: 91 },
+      { id: 5, name: 'Kiran Desai',  score: 28 },
+    ];
+
+    /* ── Header ── */
+    function Header({ totalStudents }) {
+      return (
+        <header className="header">
+          <div className="header-inner">
+            <div>
+              <h1 className="header-title">Student Scoreboard</h1>
+              <p className="header-subtitle">Web Dev II — Assignment 3</p>
+            </div>
+            <span className="header-badge">{totalStudents} Students</span>
+          </div>
+        </header>
+      );
+    }
+
+    /* ── StudentRow ── */
+    function StudentRow({ student, index, onUpdateScore, onDelete }) {
+      const [inputScore, setInputScore] = useState(student.score);
+      const isPassing = student.score >= 40;
+
+      function handleUpdate() {
+        const val = Number(inputScore);
+        if (isNaN(val) || val < 0 || val > 100) return;
+        onUpdateScore(student.id, val);
+      }
+
+      return (
+        <tr>
+          <td>
+            <div className="student-name-cell">
+              <span className="rank-badge">{index + 1}</span>
+              <span className="student-name">{student.name}</span>
+            </div>
+          </td>
+          <td>
+            <div className="score-input-wrap">
+              <input
+                className="score-input"
+                type="number"
+                min="0"
+                max="100"
+                value={inputScore}
+                onChange={e => setInputScore(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && handleUpdate()}
+              />
+              <button className="btn-update" onClick={handleUpdate}>Save</button>
+            </div>
+          </td>
+          <td style={{ textAlign: 'center' }}>
+            <span className={`status-badge ${isPassing ? 'status-pass' : 'status-fail'}`}>
+              {isPassing ? 'Pass' : 'Fail'}
+            </span>
+          </td>
+          <td style={{ textAlign: 'center' }}>
+            <button className="btn-delete" onClick={() => onDelete(student.id)}>✕</button>
+          </td>
+        </tr>
+      );
+    }
+
+    /* ── StudentTable ── */
+    function StudentTable({ students, onUpdateScore, onDelete }) {
+      if (students.length === 0) {
+        return (
+          <div className="table-card">
+            <div className="empty-state">No students yet. Add one below!</div>
+          </div>
+        );
+      }
+      return (
+        <div className="table-card">
+          <table className="student-table">
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Score / 100</th>
+                <th style={{ textAlign: 'center' }}>Status</th>
+                <th style={{ textAlign: 'center' }}>Remove</th>
+              </tr>
+            </thead>
+            <tbody>
+              {students.map((student, index) => (
+                <StudentRow
+                  key={student.id}
+                  student={student}
+                  index={index}
+                  onUpdateScore={onUpdateScore}
+                  onDelete={onDelete}
+                />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+
+    /* ── AddStudentForm ── */
+    function AddStudentForm({ onAdd }) {
+      const [name, setName]   = useState('');
+      const [score, setScore] = useState('');
+
+      function handleSubmit(e) {
+        e.preventDefault();
+        const trimmedName = name.trim();
+        const numScore = Number(score);
+        if (!trimmedName || score === '' || isNaN(numScore) || numScore < 0 || numScore > 100) return;
+        onAdd(trimmedName, numScore);
+        setName('');
+        setScore('');
+      }
+
+      return (
+        <div className="form-card">
+          <form onSubmit={handleSubmit}>
+            <div className="form-grid">
+              <div className="form-group">
+                <label className="form-label" htmlFor="student-name">Student Name</label>
+                <input
+                  id="student-name"
+                  className="form-input"
+                  type="text"
+                  placeholder="e.g. Riya Sharma"
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  maxLength={50}
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label" htmlFor="student-score">Score (0–100)</label>
+                <input
+                  id="student-score"
+                  className="form-input"
+                  type="number"
+                  placeholder="e.g. 75"
+                  min="0"
+                  max="100"
+                  value={score}
+                  onChange={e => setScore(e.target.value)}
+                  required
+                />
+              </div>
+              <button className="btn-add" type="submit">+ Add Student</button>
+            </div>
+          </form>
+        </div>
+      );
+    }
+
+    /* ── App (Parent) ── */
+    function App() {
+      const [students, setStudents] = useState(initialStudents);
+      const [nextId, setNextId]     = useState(initialStudents.length + 1);
+
+      const passing = students.filter(s => s.score >= 40).length;
+      const failing  = students.filter(s => s.score <  40).length;
+      const avg = students.length
+        ? Math.round(students.reduce((sum, s) => sum + s.score, 0) / students.length)
+        : 0;
+
+      function handleAdd(name, score) {
+        setStudents(prev => [...prev, { id: nextId, name, score }]);
+        setNextId(n => n + 1);
+      }
+
+      function handleUpdateScore(id, newScore) {
+        setStudents(prev => prev.map(s => s.id === id ? { ...s, score: newScore } : s));
+      }
+
+      function handleDelete(id) {
+        setStudents(prev => prev.filter(s => s.id !== id));
+      }
+
+      return (
+        <>
+          <Header totalStudents={students.length} />
+          <div className="app-wrapper">
+
+            <div className="stats-bar">
+              <div className="stat-card">
+                <div className="stat-num">{avg}</div>
+                <div className="stat-lbl">Avg Score</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-num" style={{ color: '#3b6d11' }}>{passing}</div>
+                <div className="stat-lbl">Passing</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-num" style={{ color: '#a32d2d' }}>{failing}</div>
+                <div className="stat-lbl">Failing</div>
+              </div>
+            </div>
+
+            <p className="section-title">Students</p>
+            <StudentTable
+              students={students}
+              onUpdateScore={handleUpdateScore}
+              onDelete={handleDelete}
+            />
+
+            <p className="section-title">Add New Student</p>
+            <AddStudentForm onAdd={handleAdd} />
+
+          </div>
+        </>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
